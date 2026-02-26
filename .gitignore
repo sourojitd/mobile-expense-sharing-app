@@ -39,3 +39,9 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# APK and Android app bundles
+*.apk
+*.apks
+*.aab
+splito_unzipped/
