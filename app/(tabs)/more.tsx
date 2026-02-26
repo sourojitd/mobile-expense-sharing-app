@@ -1,5 +1,14 @@
+import React, { useEffect } from 'react';
 import { View, Text, SafeAreaView, TouchableOpacity, ScrollView, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withSpring,
+  interpolate,
+  interpolateColor,
+} from 'react-native-reanimated';
 import {
   HandCoins,
   Activity,
@@ -11,11 +20,137 @@ import {
   Moon,
   Sun,
   Smartphone,
+  Check,
 } from 'lucide-react-native';
 import { useAuth } from '../../src/contexts/AuthContext';
 import { useTheme } from '../../src/contexts/ThemeContext';
 import { Avatar } from '../../src/components/ui/Avatar';
 import { COLORS } from '../../src/utils/constants';
+
+const AnimatedTouchable = Animated.createAnimatedComponent(TouchableOpacity);
+
+function ThemeOptionButton({
+  icon: Icon,
+  label,
+  isActive,
+  onPress,
+  isDark,
+}: {
+  icon: typeof Sun;
+  label: string;
+  isActive: boolean;
+  onPress: () => void;
+  isDark: boolean;
+}) {
+  const scale = useSharedValue(1);
+  const activeProgress = useSharedValue(isActive ? 1 : 0);
+  const checkScale = useSharedValue(isActive ? 1 : 0);
+
+  useEffect(() => {
+    activeProgress.value = withSpring(isActive ? 1 : 0, { damping: 15, stiffness: 120 });
+    checkScale.value = withSpring(isActive ? 1 : 0, { damping: 12, stiffness: 180 });
+  }, [isActive, activeProgress, checkScale]);
+
+  const containerStyle = useAnimatedStyle(() => {
+    const bgColor = interpolateColor(
+      activeProgress.value,
+      [0, 1],
+      [isDark ? COLORS.mutedDark : COLORS.muted, 'transparent']
+    );
+    return {
+      transform: [{ scale: scale.value }],
+      backgroundColor: bgColor,
+      borderWidth: interpolate(activeProgress.value, [0, 1], [0, 2]),
+      borderColor: COLORS.indigo,
+    };
+  });
+
+  const checkStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: checkScale.value }],
+    opacity: checkScale.value,
+  }));
+
+  const mutedFg = isDark ? COLORS.mutedForegroundDark : COLORS.mutedForeground;
+
+  return (
+    <AnimatedTouchable
+      onPress={onPress}
+      onPressIn={() => { scale.value = withSpring(0.95, { damping: 15, stiffness: 200 }); }}
+      onPressOut={() => { scale.value = withSpring(1, { damping: 15, stiffness: 200 }); }}
+      activeOpacity={1}
+      style={[
+        {
+          flex: 1,
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 8,
+          paddingVertical: 14,
+          borderRadius: 12,
+          position: 'relative',
+          overflow: 'hidden',
+        },
+        containerStyle,
+      ]}
+    >
+      {isActive && (
+        <LinearGradient
+          colors={['rgba(99,102,241,0.15)', 'rgba(59,130,246,0.08)']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            borderRadius: 12,
+          }}
+        />
+      )}
+      <View
+        style={{
+          width: 36,
+          height: 36,
+          borderRadius: 10,
+          backgroundColor: isActive
+            ? `${COLORS.indigo}20`
+            : isDark ? `${COLORS.mutedForegroundDark}15` : `${COLORS.mutedForeground}15`,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <Icon size={18} color={isActive ? COLORS.indigo : mutedFg} />
+      </View>
+      <Text
+        style={{
+          fontSize: 12,
+          fontWeight: isActive ? '700' : '500',
+          color: isActive ? (isDark ? COLORS.foregroundDark : COLORS.foreground) : mutedFg,
+        }}
+      >
+        {label}
+      </Text>
+      <Animated.View
+        style={[
+          {
+            position: 'absolute',
+            top: 6,
+            right: 6,
+            width: 18,
+            height: 18,
+            borderRadius: 9,
+            backgroundColor: COLORS.indigo,
+            alignItems: 'center',
+            justifyContent: 'center',
+          },
+          checkStyle,
+        ]}
+      >
+        <Check size={10} color="#FFFFFF" strokeWidth={3} />
+      </Animated.View>
+    </AnimatedTouchable>
+  );
+}
 
 export default function MoreScreen() {
   const { user, logout } = useAuth();
@@ -89,10 +224,7 @@ export default function MoreScreen() {
             <TouchableOpacity
               key={item.screen}
               activeOpacity={0.7}
-              onPress={() => {
-                // These are placeholder navigations — screens to be built
-                Toast_placeholder(item.label);
-              }}
+              onPress={() => Toast_placeholder(item.label)}
               style={{
                 flexDirection: 'row',
                 alignItems: 'center',
@@ -101,18 +233,20 @@ export default function MoreScreen() {
                 borderBottomColor: isDark ? COLORS.borderDark : COLORS.border,
               }}
             >
-              <View
+              <LinearGradient
+                colors={[`${COLORS.indigo}18`, `${COLORS.primary}10`]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
                 style={{
                   width: 38,
                   height: 38,
                   borderRadius: 10,
-                  backgroundColor: `${COLORS.indigo}12`,
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}
               >
                 <item.icon size={20} color={COLORS.indigo} />
-              </View>
+              </LinearGradient>
               <View style={{ flex: 1, marginLeft: 14 }}>
                 <Text style={{ fontSize: 15, fontWeight: '500', color: fg }}>{item.label}</Text>
                 <Text style={{ fontSize: 12, color: mutedFg }}>{item.subtitle}</Text>
@@ -122,7 +256,7 @@ export default function MoreScreen() {
           ))}
         </View>
 
-        {/* Theme Toggle */}
+        {/* Theme Selector */}
         <View
           style={{
             backgroundColor: isDark ? COLORS.cardDark : COLORS.card,
@@ -133,28 +267,19 @@ export default function MoreScreen() {
             marginBottom: 20,
           }}
         >
-          <Text style={{ fontSize: 14, fontWeight: '600', color: fg, marginBottom: 12 }}>Theme</Text>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            {themeOptions.map((opt) => (
-              <TouchableOpacity
+          <Text style={{ fontSize: 14, fontWeight: '600', color: fg, marginBottom: 14 }}>
+            Appearance
+          </Text>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            {themeOptions.map((opt, index) => (
+              <ThemeOptionButton
                 key={opt.mode}
+                icon={opt.icon}
+                label={opt.label}
+                isActive={themeMode === opt.mode}
                 onPress={() => setThemeMode(opt.mode)}
-                style={{
-                  flex: 1,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 6,
-                  paddingVertical: 10,
-                  borderRadius: 10,
-                  backgroundColor: themeMode === opt.mode ? COLORS.indigo : (isDark ? COLORS.mutedDark : COLORS.muted),
-                }}
-              >
-                <opt.icon size={16} color={themeMode === opt.mode ? '#fff' : mutedFg} />
-                <Text style={{ fontSize: 13, fontWeight: '500', color: themeMode === opt.mode ? '#fff' : mutedFg }}>
-                  {opt.label}
-                </Text>
-              </TouchableOpacity>
+                isDark={isDark}
+              />
             ))}
           </View>
         </View>

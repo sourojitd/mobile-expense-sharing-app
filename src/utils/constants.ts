@@ -1,8 +1,8 @@
 export const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3000';
 
 export const COLORS = {
-  primary: '#3B6CF6',
-  primaryDark: '#4B7BF5',
+  primary: '#3B82F6',
+  primaryDark: '#60A5FA',
   indigo: '#6366F1',
   cyan: '#06B6D4',
   success: '#22C55E',

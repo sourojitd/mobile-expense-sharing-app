@@ -1,6 +1,16 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { View, Platform } from 'react-native';
 import { Tabs } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withRepeat,
+  withSequence,
+  withTiming,
+  Easing,
+  interpolate,
+} from 'react-native-reanimated';
 import {
   LayoutDashboard,
   Users,
@@ -10,6 +20,63 @@ import {
 } from 'lucide-react-native';
 import { useTheme } from '../../src/contexts/ThemeContext';
 import { COLORS } from '../../src/utils/constants';
+
+function AnimatedAddButton({ isDark }: { isDark: boolean }) {
+  const glowPulse = useSharedValue(0);
+
+  useEffect(() => {
+    glowPulse.value = withRepeat(
+      withSequence(
+        withTiming(1, { duration: 1800, easing: Easing.inOut(Easing.ease) }),
+        withTiming(0, { duration: 1800, easing: Easing.inOut(Easing.ease) })
+      ),
+      -1,
+      false
+    );
+  }, [glowPulse]);
+
+  const glowStyle = useAnimatedStyle(() => ({
+    shadowColor: COLORS.indigo,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: isDark
+      ? interpolate(glowPulse.value, [0, 1], [0.4, 0.7])
+      : interpolate(glowPulse.value, [0, 1], [0.25, 0.45]),
+    shadowRadius: isDark
+      ? interpolate(glowPulse.value, [0, 1], [10, 20])
+      : interpolate(glowPulse.value, [0, 1], [8, 14]),
+    elevation: interpolate(glowPulse.value, [0, 1], [6, 14]),
+  }));
+
+  return (
+    <Animated.View
+      style={[
+        {
+          width: 48,
+          height: 48,
+          borderRadius: 24,
+          marginTop: -20,
+          overflow: 'hidden',
+        },
+        glowStyle,
+      ]}
+    >
+      <LinearGradient
+        colors={['#3B82F6', '#6366F1', '#8B5CF6']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={{
+          width: 48,
+          height: 48,
+          borderRadius: 24,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <Plus size={24} color="#FFFFFF" />
+      </LinearGradient>
+    </Animated.View>
+  );
+}
 
 export default function TabLayout() {
   const { isDark } = useTheme();
@@ -55,26 +122,7 @@ export default function TabLayout() {
         name="expenses"
         options={{
           title: 'Add',
-          tabBarIcon: ({ color, focused }) => (
-            <View
-              style={{
-                width: 48,
-                height: 48,
-                borderRadius: 24,
-                backgroundColor: COLORS.indigo,
-                alignItems: 'center',
-                justifyContent: 'center',
-                marginTop: -20,
-                shadowColor: COLORS.indigo,
-                shadowOffset: { width: 0, height: 4 },
-                shadowOpacity: 0.3,
-                shadowRadius: 8,
-                elevation: 8,
-              }}
-            >
-              <Plus size={24} color="#FFFFFF" />
-            </View>
-          ),
+          tabBarIcon: () => <AnimatedAddButton isDark={isDark} />,
           tabBarLabel: () => null,
         }}
       />
